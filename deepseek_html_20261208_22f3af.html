@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Page Generator</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, sans-serif;
+    display: grid; grid-template-columns: 320px 1fr; height: 100vh;
+  }
+  .panel {
+    background: #1e293b; color: #e2e8f0; padding: 16px;
+    overflow-y: auto;
+  }
+  .panel h1 { font-size: 18px; margin: 0 0 16px; }
+  label { display: block; font-size: 12px; margin: 12px 0 4px; opacity: .8; }
+  input, textarea {
+    width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #475569;
+    background: #0f172a; color: #e2e8f0; font: inherit; font-size: 13px;
+  }
+  textarea { resize: vertical; min-height: 70px; }
+  input[type="color"] { padding: 2px; height: 36px; cursor: pointer; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .buttons { display: flex; gap: 8px; margin-top: 18px; }
+  button {
+    flex: 1; padding: 10px; border: 0; border-radius: 6px; cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 600;
+  }
+  #download { background: #22c55e; color: #052e16; }
+  #copy { background: #38bdf8; color: #082f49; }
+  button:hover { filter: brightness(1.1); }
+  .preview { background: #e5e7eb; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; }
+</style>
+</head>
+<body>
+
+<aside class="panel">
+  <h1>🌐 Web Page Generator</h1>
+
+  <label>Page title (browser tab)</label>
+  <input id="title" value="My New Website">
+
+  <label>Heading</label>
+  <input id="heading" value="Hello, world!">
+
+  <label>Paragraph</label>
+  <textarea id="text">This page was generated in the browser with plain HTML and CSS. Edit the fields on the left to change it.</textarea>
+
+  <label>Button text (leave empty to hide)</label>
+  <input id="btn" value="Get started">
+
+  <div class="row">
+    <div>
+      <label>Background</label>
+      <input type="color" id="bg" value="#0f172a">
+    </div>
+    <div>
+      <label>Text</label>
+      <input type="color" id="fg" value="#f8fafc">
+    </div>
+    <div>
+      <label>Accent</label>
+      <input type="color" id="accent" value="#38bdf8">
+    </div>
+  </div>
+
+  <div class="buttons">
+    <button id="download">⬇ Download</button>
+    <button id="copy">📋 Copy HTML</button>
+  </div>
+</aside>
+
+<main class="preview">
+  <iframe id="out" title="preview"></iframe>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fields = ['title', 'heading', 'text', 'btn', 'bg', 'fg', 'accent'];
+
+function buildHTML() {
+  const v = Object.fromEntries(fields.map(f => [f, $(f).value]));
+  const button = v.btn.trim()
+    ? `\n    <a class="btn" href="#">${esc(v.btn)}</a>`
+    : '';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(v.title)}</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    display: grid; place-items: center;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: ${v.bg};
+    color: ${v.fg};
+    padding: 24px;
+  }
+  main { max-width: 640px; text-align: center; }
+  h1 { font-size: clamp(28px, 6vw, 48px); margin: 0 0 16px; }
+  p { font-size: 18px; line-height: 1.6; opacity: .85; margin: 0 0 28px; }
+  .btn {
+    display: inline-block; padding: 14px 28px; border-radius: 999px;
+    background: ${v.accent}; color: #0b1220;
+    text-decoration: none; font-weight: 700;
+    transition: transform .15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); }
+</style>
+</head>
+<body>
+  <main>
+    <h1>${esc(v.heading)}</h1>
+    <p>${esc(v.text).replace(/\n/g, '<br>')}</p>${button}
+  </main>
+</body>
+</html>`;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function render() {
+  $('out').srcdoc = buildHTML();
+}
+
+fields.forEach(f => $(f).addEventListener('input', render));
+
+$('download').addEventListener('click', () => {
+  const blob = new Blob([buildHTML()], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'index.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$('copy').addEventListener('click', async () => {
+  await navigator.clipboard.writeText(buildHTML());
+  $('copy').textContent = '✅ Copied!';
+  setTimeout(() => $('copy').textContent = '📋 Copy HTML', 1200);
+});
+
+render();
+</script>
+</body>
+</html>
